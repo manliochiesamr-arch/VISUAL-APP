@@ -65,7 +65,7 @@ ap_ensure() {
 ap_up() {
   ap_ensure
   if nmcli con up visuales-ap >/dev/null; then
-    log "VISUALES activa (http://10.42.0.1)"; status "visuales"
+    log "VISUALES activa (http://10.42.0.1) $( [ "$CLAVE" = - ] && echo "abierta" || echo "con clave de ${#CLAVE} caracteres: $(nmcli -g 802-11-wireless-security.key-mgmt,802-11-wireless-security.proto,802-11-wireless-security.pmf con show visuales-ap 2>/dev/null | tr "\n" " ")")"; status "visuales"
     return 0
   fi
   log "ERROR: no levanto VISUALES"; nmcli dev status
@@ -102,13 +102,19 @@ set_clave() {  # guarda la clave de VISUALES en red.conf (y la usa desde ahora)
   chmod 600 $CONF
 }
 
-if [ -f $BOOT/visuales-red.txt ]; then
-  m=$(tr -dc 'a-z' < $BOOT/visuales-red.txt)
+# acepta tambien el nombre que deja Windows con extensiones ocultas (visuales-red.txt.txt) y mayusculas
+RESCATE=$(ls "$BOOT"/[Vv][Ii][Ss][Uu][Aa][Ll][Ee][Ss]-[Rr][Ee][Dd]*.[Tt][Xx][Tt]* 2>/dev/null | grep -vi usado | head -n 1)
+if [ -n "$RESCATE" ]; then
+  m=$(tr 'A-Z' 'a-z' < "$RESCATE" | tr -dc 'a-z')
+  log "archivo de rescate $(basename "$RESCATE"): '$m'"
   case "$m" in
     auto|visuales|wifi) echo "$m" > "$MODE_FILE"; log "modo '$m' desde la SD" ;;
-    abierta) set_clave -; nmcli con delete visuales-ap >/dev/null 2>&1 || true; log "VISUALES sin clave (desde la SD)" ;;
+    abierta*) set_clave -; nmcli con delete visuales-ap >/dev/null 2>&1 || true
+             echo no > "$DATA/red-ap-clave.txt" 2>/dev/null || true
+             log "VISUALES sin clave (desde la SD)" ;;
+    *) log "no entiendo '$m' (va una sola palabra: auto, visuales, wifi o abierta)" ;;
   esac
-  mv -f $BOOT/visuales-red.txt $BOOT/visuales-red.usado.txt
+  mv -f "$RESCATE" $BOOT/visuales-red.usado.txt
 fi
 
 # ---- wifi nuevo cargado desde la app
