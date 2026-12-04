@@ -162,6 +162,15 @@ systemctl restart visuales.service || true
 # si esta instalacion la lanzo el propio updater, no reiniciarlo (se cortaria a si mismo)
 systemctl is-active -q visuales-updater.service || systemctl start visuales-updater.service || true
 echo
+# logs que sobreviven al reinicio (para ver que paso antes de un corte), con tope de 30 MB en la SD
+mkdir -p /etc/systemd/journald.conf.d /var/log/journal
+cat > /etc/systemd/journald.conf.d/visuales.conf <<JCONF
+[Journal]
+Storage=persistent
+SystemMaxUse=30M
+JCONF
+systemctl restart systemd-journald || true
+
 echo "Listo. Siguientes pasos:"
 echo "  1) Red: se elige desde la app (Biblioteca > Red). Por defecto: wifi conocido y, si no hay, VISUALES"
 echo "  2) HDMI fijo:       sudo $DEST/install/hdmi-mode.sh 576p   (opcional, si el conversor lo necesita)"

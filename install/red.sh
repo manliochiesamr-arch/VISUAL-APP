@@ -94,6 +94,13 @@ esperar_wifi() {  # espera hasta $1 segundos un wifi conocido
 
 rfkill unblock wifi 2>/dev/null || true
 
+# al arrancar: dejar en la SD lo que paso con el wifi en el arranque anterior (claves rechazadas, etc.)
+if [ "$PHASE" = boot ]; then
+  prev=$(journalctl -b -1 -u NetworkManager --no-pager 2>/dev/null |
+         grep -iE "wpa|psk|auth|secret|handshake|sta |associat|disconnect" | tail -n 25)
+  [ -n "$prev" ] && { log "wifi en el arranque anterior:"; echo "$prev"; }
+fi
+
 # ---- rescate desde la SD
 set_clave() {  # guarda la clave de VISUALES en red.conf (y la usa desde ahora)
   CLAVE="$1"
