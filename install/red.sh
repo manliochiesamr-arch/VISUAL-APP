@@ -96,8 +96,8 @@ rfkill unblock wifi 2>/dev/null || true
 
 # al arrancar: dejar en la SD lo que paso con el wifi en el arranque anterior (claves rechazadas, etc.)
 if [ "$PHASE" = boot ]; then
-  prev=$(journalctl -b -1 -u NetworkManager --no-pager 2>/dev/null |
-         grep -iE "wpa|psk|auth|secret|handshake|sta |associat|disconnect" | tail -n 25)
+  prev=$(journalctl -b -1 -u NetworkManager -u wpa_supplicant -k --no-pager 2>/dev/null |
+         grep -iE "wpa|psk|auth|secret|handshake|sta |associat|disconnect|brcmf|4-way|eapol|deauth" | tail -n 40)
   [ -n "$prev" ] && { log "wifi en el arranque anterior:"; echo "$prev"; }
 fi
 
